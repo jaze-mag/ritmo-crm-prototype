@@ -9,6 +9,7 @@
   audio.confirmation.volume = .9;
   audio.stage.volume = .9;
   audio.manager.volume = .9;
+  const embedded = window.parent !== window;
   const stagePulseAt = 4900;
   // Remove the retired prompt if an older HTML document is cached.
   $('#audio-start')?.remove();
@@ -30,7 +31,9 @@
     timers.forEach(clearTimeout); timers = [];
     Object.entries(audio).forEach(([name,a]) => { if (preserveWhoosh === true && name === 'whoosh') return; a.pause(); a.currentTime = 0; });
   }
-  function cue(name) { if (sound) audio[name].play().catch(() => { $('#status').textContent = 'Audio unavailable. The animation continues without sound.'; }); }
+  function cue(name) {
+    if (embedded) { window.RitmoConclusionAudio.cue(name); return; }
+    if (sound) audio[name].play().catch(() => { $('#status').textContent = 'Audio unavailable. The animation continues without sound.'; }); }
   function later(callback, delay) { const token = generation; timers.push(setTimeout(() => { if (token === generation) callback(); }, delay)); }
   function animate(element, frames, delay, duration) {
     const animation = element.animate(frames, {delay, duration, fill:'both', easing:'ease-in-out'});
@@ -60,6 +63,7 @@
     if (!reduced.matches) reveal($('#manager-message'),0,300);
   };
   function complete({notify = false} = {}) {
+    if (!notify) window.RitmoConclusionAudio.endRun();
     stop(); state = 'complete'; intro.hidden = true; conclusion.style.opacity = 1; conclusion.inert = false;
     document.querySelectorAll('[data-reveal]').forEach(e => { e.style.opacity = 1; });
     if ($('#manager-message').hidden) {
@@ -76,7 +80,7 @@
   }
   function play(whooshStarted = false) {
     if (state === 'playing' || state === 'loading') return false;
-    stop(whooshStarted); resetManager(); state = 'playing'; $('dialog').close(); intro.hidden = false; conclusion.inert = true;
+    stop(whooshStarted); window.RitmoConclusionAudio.beginRun(); resetManager(); state = 'playing'; $('dialog').close(); intro.hidden = false; conclusion.inert = true;
     conclusion.style.opacity = 0;
     document.querySelectorAll('[data-reveal]').forEach(e => { e.style.opacity = 0; });
     if (reduced.matches) { complete(); return true; }
@@ -104,7 +108,7 @@
   reduced.addEventListener('change',() => {if(reduced.matches && state==='playing')complete();});
   window.addEventListener('pagehide',stop);
   window.addEventListener('pageshow',event=>{if(event.persisted){state='idle';play();}});
-  const audioReady = Promise.all(Object.values(audio).map(prepareAudio)).then(()=>true,()=>false);
+  const audioReady = embedded ? Promise.resolve(true) : Promise.all(Object.values(audio).map(prepareAudio)).then(()=>true,()=>false);
   Promise.all([document.fonts.ready,...['assets/conclusion.png','assets/later-that-week.png'].map(src=>{const img=new Image();img.src=src;return img.decode();}),audioReady]).then(results=>{
     if(state !== 'loading') return;
     state='idle';

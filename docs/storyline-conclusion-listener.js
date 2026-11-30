@@ -20,13 +20,32 @@
     if (data.type === 'ritmo:connect' && /^[a-f0-9]{32}$/.test(data.nonce)) {
       let connection = connections.get(event.source);
       if (!connection || connection.nonce !== data.nonce) {
-        connection = {nonce:data.nonce,requests:new Map()}; connections.set(event.source,connection);
+        connection = {nonce:data.nonce,requests:new Map(),audioSeen:new Set()}; connections.set(event.source,connection);
       }
-      reply({type:'ritmo:ready',nonce:data.nonce});
+      const audioCues = !!player && player.GetVar('RitmoAudioActive') === true &&
+        ['Whoosh','Confirmation','Stage','Manager'].every(name => typeof player.GetVar('RitmoAudio'+name) === 'string');
+      reply({type:'ritmo:ready',nonce:data.nonce,audioCues});
       if (player?.GetVar('RitmoReturnToCustomers') === true) reply({type:'ritmo:resumeCustomers',nonce:data.nonce});
       return;
     }
     const connection = connections.get(event.source);
+    if (data.type === 'ritmo:audioCue') {
+     const route = url.pathname.match(/\/(positive|negative)-conclusion\/(index.html)?$/);
+     const variables = {whoosh:'RitmoAudioWhoosh',confirmation:'RitmoAudioConfirmation',stage:'RitmoAudioStage',manager:'RitmoAudioManager'};
+     const variable = Object.prototype.hasOwnProperty.call(variables,data.cue) ? variables[data.cue] : null;
+     if (!connection || data.nonce !== connection.nonce || !route || data.outcome !== route[1] || !variable ||
+         !player || player.GetVar('RitmoAudioActive') !== true || !frame.getClientRects().length ||
+         getComputedStyle(frame).visibility !== 'visible' || document.hidden ||
+         typeof data.runId !== 'string' || !data.runId.startsWith(data.nonce+':') ||
+         !/^[1-9]\d*$/.test(data.runId.slice(data.nonce.length+1)) ||
+         data.eventId !== `${data.runId}:${data.cue}` || !Number.isFinite(data.emittedAt) ||
+         Date.now()-data.emittedAt > 2000 || data.emittedAt-Date.now() > 1000 ||
+         connection.audioSeen.has(data.eventId) || typeof player.GetVar(variable) !== 'string') return;
+     connection.audioSeen.add(data.eventId);
+     try { player.SetVar(variable,data.eventId); }
+     catch (error) { console.error('[Ritmo audio] Storyline variable trigger failed.',error); }
+     return;
+   }
     if (!connection || data.nonce !== connection.nonce || data.type !== 'ritmo:conclusionNavigation' ||
         !/\/(positive|negative)-conclusion\/(index.html)?$/.test(url.pathname) ||
         !['retry','customers','finish'].includes(data.action) || data.customer !== 'maya' ||
@@ -36,6 +55,7 @@
     if (!player) { ack(false); return; }
     // Set the routing variable LAST; Storyline variable-change triggers own navigation.
     try {
+      if (typeof player.GetVar('RitmoAudioActive') === 'boolean') player.SetVar('RitmoAudioActive',false);
       player.SetVar('RitmoNavigationAction','');
       if (data.action === 'customers') player.SetVar('RitmoReturnToCustomers',true);
       if (data.action === 'retry') {

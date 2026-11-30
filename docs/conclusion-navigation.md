@@ -2,9 +2,7 @@
 
 Both conclusion folders remain self-contained Web Objects: package index.html, styles.css, animation.js, navigation.js and assets/. No CDN or Devlin API is used. The original 6.6-second sequence, cue files/volumes, stage pulse and manager email reveal are unchanged. Skip/Replay/Sound controls are removed. `RitmoConclusion.replay()` remains available for host-controlled revisits; a new iframe load plays automatically.
 
-Sound is enabled by default, and all four audio files preload before the cinematic sequence. Both conclusions start automatically without a Play conclusion screen or sound controls. Sound files, volumes and cue timings are unchanged. Blocked autoplay or an unavailable audio asset does not stop the animation. There is no gesture handler that pauses/resets running sound cues. Reduced motion retains its existing immediate completed-screen behavior.
-
-Browser autoplay restrictions can still silence sounds on a fresh visit. For Storyline, allow autoplay on the Web Object iframe where supported and test audio policy in the actual published player; a parent-slide click does not guarantee cross-origin audio permission. Device/tab mute cannot be overridden. The no-prompt design prioritizes automatic cinematic playback and cannot guarantee audible autoplay in every browser. Host `RitmoConclusion.replay()` starts a new sequence without a visible replay control.
+Embedded conclusions now send secure audio-cue messages for Storyline-controlled WAV playback and never play local audio. Standalone links retain preloaded local sounds and automatic playback, subject to browser policy. No start screen or playback controls are shown. Use **[storyline-audio-cues.md](storyline-audio-cues.md)** for the updated combined listener, five audio variables and native Storyline audio-layer triggers.
 
 ## Install the additional listener
 

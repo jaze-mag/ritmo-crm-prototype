@@ -32,7 +32,7 @@ Create these variables with these exact names:
 | RitmoAudioStage | Text | blank |
 | RitmoAudioManager | Text | blank |
 
-Keep existing RitmoNavigationAction, RitmoReturnToCustomers, SelectedCustomer and simulation variables. Audio does not change simulation results. Each audio Text variable receives the unique eventId, so revisiting the conclusion triggers a change even for the same cue. Do not reset the four Text variables on slide entry: resetting them can itself fire variable-change triggers.
+Keep existing RitmoNavigationAction, add RitmoNavigationRequest per navigation-reliability.md, and keep RitmoReturnToCustomers, SelectedCustomer and simulation variables. Audio does not change simulation results. Each audio Text variable receives the unique eventId, so revisiting the conclusion triggers a change even for the same cue. Do not reset the four Text variables on slide entry: resetting them can itself fire variable-change triggers.
 
 ## 2. Install the exact receiver
 
@@ -42,7 +42,8 @@ On BOTH positive and negative conclusion base slides, in this order:
 
 1. Adjust `RitmoAudioActive` to True when the slide timeline starts.
 2. Execute the full updated listener JavaScript when the timeline starts.
-3. Add the four variable-change layer triggers described below.
+3. Execute `window.RitmoConclusionHost.enter('positive');` on the positive slide, or `window.RitmoConclusionHost.enter('negative');` on the negative slide, once per slide entry.
+4. Keep the four variable-change audio layer triggers described below. Follow [navigation-reliability.md](navigation-reliability.md) for the separate navigation-request and destination-arrival triggers.
 
 Continue installing this combined listener on the CRM slide as described in conclusion-navigation.md, with RitmoAudioActive False there. It must run in the **same immediate parent window** as the proven CRM message listener, where GetPlayer() is available. It is installed once per window and handles subsequent iframe loads. It sends handshake requests to frames that already loaded, allowing initial loading races to recover. No window.top broadcast is used.
 

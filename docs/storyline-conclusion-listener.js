@@ -2,7 +2,7 @@
    Keep the independent CRM launchSimulation listener and Devlin bridge unchanged.
    See navigation-reliability.md for enter()/arrive() slide triggers. */
 (() => {
-  if (window.RitmoConclusionHost?.version === 2) { window.RitmoConclusionHost.refresh(); return; }
+  if (window.RitmoConclusionHost?.version === 2 && window.RitmoConclusionHost.coaching === true) { window.RitmoConclusionHost.refresh(); return; }
   if (window.ritmoConclusionListenerInstalled) {
     console.error('[Ritmo navigation] An older combined listener is installed. Republish with the replacement and reload the player.'); return;
   }
@@ -27,7 +27,7 @@
     }
     active=null;
   }
-  window.RitmoConclusionHost = Object.freeze({version:2,refresh,
+  window.RitmoConclusionHost = Object.freeze({version:2,coaching:true,refresh,
     enter(outcome) {
       if(!['positive','negative'].includes(outcome))throw new TypeError('Expected positive or negative.');
       leave(); lastNavigation=null;
@@ -36,7 +36,7 @@
     },
     leave,
     arrive(action) {
-      if(!['retry','customers','finish'].includes(action))throw new TypeError('Expected retry, customers or finish.');
+      if(!['retry','customers','finish','coaching'].includes(action))throw new TypeError('Expected retry, customers, finish or coaching.');
       const p=getPlayer(), record=lastNavigation;
       if(record && record.action===action && p?.GetVar('RitmoNavigationRequest')===record.requestId && record.status!=='cancelled') {
         record.status='arrived'; ack(record,true,'arrived');
@@ -93,7 +93,7 @@
     }
     if(data.type!=='ritmo:conclusionNavigation')return;
     const route=url.pathname.match(/\/(positive|negative)-conclusion\/(index.html)?$/);
-    if(!route || data.outcome!==route[1] || !['retry','customers','finish'].includes(data.action) || data.customer!=='maya' ||
+    if(!route || data.outcome!==route[1] || !['retry','customers','finish','coaching'].includes(data.action) || data.customer!=='maya' ||
        typeof data.requestId!=='string' || !data.requestId.startsWith(data.nonce+':nav:') || !/^[1-9]\d*$/.test(data.requestId.slice(data.nonce.length+5)))return;
     const record={...data,source:event.source,status:'processing'};
     const reject=reason=>ack(record,false,'rejected',reason);
@@ -107,11 +107,13 @@
     if(!player || typeof player.GetVar('RitmoNavigationAction')!=='string' || typeof player.GetVar('RitmoNavigationRequest')!=='string') { reject('Define RitmoNavigationAction and RitmoNavigationRequest as Text variables.'); return; }
     if(data.action==='customers' && typeof player.GetVar('RitmoReturnToCustomers')!=='boolean') { reject('Define RitmoReturnToCustomers as a True/False variable.'); return; }
     if(data.action==='retry' && !(typeof player.GetVar('SelectedCustomer')==='string' && typeof player.GetVar('SelectedOutcome')==='string' && typeof player.GetVar('Sim_CharMood')==='string' && typeof player.GetVar('Sim_Score')==='number' && typeof player.GetVar('Sim_EvalComplete')==='boolean')) { reject('Check the five Maya simulation variables and their types.'); return; }
+    if(data.action==='coaching' && typeof player.GetVar('CoachingReturnOutcome')!=='string') { reject('Define CoachingReturnOutcome as a Text variable.'); return; }
     connection.requests.set(data.requestId,record);
     // Bound per-document bookkeeping; old visit IDs and deadlines still reject stale requests.
     if(connection.requests.size>100)connection.requests.delete(connection.requests.keys().next().value);
     try {
       const set=(key,value)=>{player.SetVar(key,value);if(player.GetVar(key)!==value)throw new Error('Variable update failed: '+key);};
+      if(data.action==='coaching')set('CoachingReturnOutcome',data.outcome);
       if(data.action==='customers')set('RitmoReturnToCustomers',true);
       if(data.action==='retry') {
         set('SelectedCustomer','maya');set('SelectedOutcome','');set('Sim_CharMood','neutral');set('Sim_Score',0);set('Sim_EvalComplete',false);

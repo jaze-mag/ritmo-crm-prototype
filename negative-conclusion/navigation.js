@@ -93,10 +93,10 @@
     }
   });
   window.RitmoConclusionNavigation = Object.freeze({send(action) {
-    if (!['retry','customers','finish'].includes(action) || pending) return;
+    if (!['retry','customers','finish','coaching'].includes(action) || pending) return;
     if (!embedded) {
       if (action === 'customers') { location.assign(new URL('../index.html?ritmoReturn=customers&v=conclusion-return-2',location.href)); return; }
-      explain(action === 'retry' ? 'Maya retry requires the published Storyline project. A fresh Devlin session reset has not yet been configured.' : 'Finish Experience requires Storyline to open the Ritmo Experience Complete slide.');
+      explain(action === 'coaching' ? 'Get Coaching from Alex opens Slide 1.8 — Alex Debrief in the published Storyline project.' : action === 'retry' ? 'Maya retry requires the published Storyline project. A fresh Devlin session reset has not yet been configured.' : 'Finish Experience requires Storyline to open the Ritmo Experience Complete slide.');
       return;
     }
     if (!navigationReady || !visitId || !origin) {

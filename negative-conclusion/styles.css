@@ -22,3 +22,6 @@ body { cursor: default; }
 @media(prefers-reduced-motion:reduce) { .manager-ready #open-manager {animation:none;} }
 
 @container (max-width:600px) { .manager-prompt {align-items:flex-start;} .manager-prompt > span {padding-top:14px;} }
+
+/* Match the pre-call brief button lettering without changing other controls. */
+nav button:hover { color:#F4E7C8; }

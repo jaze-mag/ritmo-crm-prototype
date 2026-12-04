@@ -25,3 +25,7 @@ body { cursor: default; }
 
 /* Match the pre-call brief button lettering without changing other controls. */
 nav button:hover { color:#F4E7C8; }
+
+/* Four conclusion actions fit beside the existing footer at the reference size. */
+nav { gap:calc(10 * var(--u)); }
+nav button { width:calc(180 * var(--u)); }

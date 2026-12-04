@@ -28,4 +28,8 @@ nav button:hover { color:#F4E7C8; }
 
 /* Four conclusion actions fit beside the existing footer at the reference size. */
 nav { gap:calc(10 * var(--u)); }
-nav button { width:calc(180 * var(--u)); }
+nav button { width:calc(180 * var(--u)); white-space:nowrap; }
+nav button[data-action="retry"] { width:calc(160 * var(--u)); }
+nav button[data-action="coaching"] { width:calc(195 * var(--u)); }
+nav button[data-action="customers"] { width:calc(205 * var(--u)); }
+nav button[data-action="finish"] { width:calc(160 * var(--u)); }

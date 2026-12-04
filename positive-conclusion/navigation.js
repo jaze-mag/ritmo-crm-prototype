@@ -3,6 +3,7 @@
   const embedded = window.parent !== window;
   const nonce = Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8,'0')).join('');
   let origin = null, pending = null, attempts = 0, timer;
+  let presentation = null;
   let visitId = null, sequence = 0, navigationReady = false, deadline, dispatched = false;
   let audioReady = false, run = 0, activeRun = null;
   const queuedCues = new Map(), emittedCues = new Set();
@@ -61,15 +62,11 @@
       origin = event.origin;
       if (data.audioCues === true && !audioReady) { audioReady = true; console.info('[Ritmo audio] Storyline audio receiver ready.'); }
       if (data.navigationVersion === 2 && typeof data.visitId === 'string' && /^[a-f0-9]{32}$/.test(data.visitId)) {
-        const revisiting = visitId !== null && visitId !== data.visitId;
-        if (visitId !== data.visitId) {
-          cancelPending();
+        if (visitId !== data.visitId && ['cinematic','completed'].includes(data.presentation)) {
+          cancelPending(); endAudioRun();
           visitId = data.visitId;
-          if (revisiting) {
-            endAudioRun();
-            const animation = window.RitmoConclusion;
-            if (animation && animation.getState() !== 'loading') { animation.skip(); animation.replay(); }
-          }
+          presentation = data.presentation;
+          window.RitmoConclusion?.enterVisit(presentation);
         }
         navigationReady = data.navigationReady === true;
       } else navigationReady = false;
@@ -92,7 +89,7 @@
       }
     }
   });
-  window.RitmoConclusionNavigation = Object.freeze({send(action) {
+  window.RitmoConclusionNavigation = Object.freeze({getPresentation:()=>presentation,send(action) {
     if (!['retry','customers','finish','coaching'].includes(action) || pending) return;
     if (!embedded) {
       if (action === 'customers') { location.assign(new URL('../index.html?ritmoReturn=customers&v=conclusion-return-2',location.href)); return; }

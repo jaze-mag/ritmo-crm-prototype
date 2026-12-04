@@ -1,5 +1,7 @@
 # Navigation reliability — required Storyline migration
 
+**Latest staged return behavior:** follow [coaching-return-setup.md](coaching-return-setup.md) for the one-shot return flag and replacement receiver. Embedded conclusions now require its explicit visit mode before starting.
+
 For the optional fourth **Get Coaching from Alex** action and Slide 1.8 migration, follow [alex-coaching-setup.md](alex-coaching-setup.md). The receiver in this repository includes that staged extension; the original three-action migration below remains applicable.
 
 The web code is updated, but the host must migrate to the **v2 combined receiver and request-based triggers together**. New navigation deliberately requires v2 readiness. An old receiver continues to support existing audio but cannot route the new request IDs reliably. Do not interpret a successful browser mock-player test as Review 360 verification.

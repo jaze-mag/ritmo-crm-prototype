@@ -2,7 +2,7 @@
    Keep the independent CRM launchSimulation listener and Devlin bridge unchanged.
    See navigation-reliability.md for enter()/arrive() slide triggers. */
 (() => {
-  if (window.RitmoConclusionHost?.version === 2 && window.RitmoConclusionHost.coaching === true) { window.RitmoConclusionHost.refresh(); return; }
+  if (window.RitmoConclusionHost?.version === 2 && window.RitmoConclusionHost.coachingReturn === true) { window.RitmoConclusionHost.refresh(); return; }
   if (window.ritmoConclusionListenerInstalled) {
     console.error('[Ritmo navigation] An older combined listener is installed. Republish with the replacement and reload the player.'); return;
   }
@@ -27,11 +27,16 @@
     }
     active=null;
   }
-  window.RitmoConclusionHost = Object.freeze({version:2,coaching:true,refresh,
+  window.RitmoConclusionHost = Object.freeze({version:2,coaching:true,coachingReturn:true,refresh,
     enter(outcome) {
       if(!['positive','negative'].includes(outcome))throw new TypeError('Expected positive or negative.');
       leave(); lastNavigation=null;
-      active={id:randomId(),outcome,source:null}; refresh();
+      const p=getPlayer();
+      const returning=p?.GetVar('RitmoReturningFromCoaching')===true && p.GetVar('CoachingReturnOutcome')===outcome;
+      // Consume the one-shot flag on entry, not on each iframe handshake.
+      if(p && typeof p.GetVar('RitmoReturningFromCoaching')==='boolean')p.SetVar('RitmoReturningFromCoaching',false);
+      if(p && typeof p.GetVar('RitmoAudioActive')==='boolean')p.SetVar('RitmoAudioActive',!returning);
+      active={id:randomId(),outcome,source:null,presentation:returning?'completed':'cinematic'}; refresh();
       console.info('[Ritmo navigation] Entered conclusion',outcome,active.id);
     },
     leave,
@@ -63,7 +68,7 @@
       const selected=eligible && active.source===event.source;
       const audioCues=!!player && player.GetVar('RitmoAudioActive')===true && ['Whoosh','Confirmation','Stage','Manager'].every(name=>typeof player.GetVar('RitmoAudio'+name)==='string');
       const navigationReady=!!selected && !!player && typeof player.GetVar('RitmoNavigationAction')==='string' && typeof player.GetVar('RitmoNavigationRequest')==='string';
-      reply(event.source,{type:'ritmo:ready',nonce:data.nonce,audioCues,navigationVersion:2,visitId:selected?active.id:null,navigationReady});
+      reply(event.source,{type:'ritmo:ready',nonce:data.nonce,audioCues,navigationVersion:2,presentation:selected?active.presentation:null,visitId:selected?active.id:null,navigationReady});
       if(player?.GetVar('RitmoReturnToCustomers')===true)reply(event.source,{type:'ritmo:resumeCustomers',nonce:data.nonce});
       return;
     }

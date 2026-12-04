@@ -1,5 +1,7 @@
 # Alex coaching — staged Storyline update (not deployed to Pages)
 
+**Latest staged return behavior:** follow [coaching-return-setup.md](coaching-return-setup.md) for the one-shot return flag and replacement receiver. Embedded conclusions now require its explicit visit mode before starting.
+
 The complete replacement receiver is [storyline-conclusion-listener.js](storyline-conclusion-listener.js). Copy the **entire file**, not an additional message handler. This retains navigation protocol version 2 and adds the `coaching` action. The host exposes `coaching: true` to distinguish this revision from the previous V2 receiver. Replace all installed copies, publish, and open a fresh Review tab; an already-running older receiver is intentionally not hot-swapped.
 
 ## Migration from the working V2 course

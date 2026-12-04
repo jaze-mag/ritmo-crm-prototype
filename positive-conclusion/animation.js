@@ -3,6 +3,7 @@
   const $ = selector => document.querySelector(selector);
   const intro = $('.intro'), conclusion = $('.conclusion');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let assetsLoaded = false;
   let state = 'loading', generation = 0, animations = [], timers = [], sound = true, navigation = null;
   const audio = {whoosh: new Audio('assets/whoosh.wav'), confirmation: new Audio('assets/confirmation.wav'), stage: new Audio('assets/stage.wav'), manager: new Audio('assets/manager.wav')};
   audio.whoosh.volume = .45;
@@ -104,14 +105,27 @@
     window.RitmoConclusionNavigation.send(action);
   });
   $('#dismiss').onclick = () => $('dialog').close();
-  window.RitmoConclusion = Object.freeze({play,replay:play,skip:complete,getState:()=>state,setNavigation(handler){if(handler!==null && typeof handler!=='function')throw new TypeError('Expected a function or null');navigation=handler;}});
+  function enterVisit(mode) {
+    if (!assetsLoaded) return;
+    stop(); resetManager(); state='idle';
+    if (mode === 'completed') complete();
+    else if (mode === 'cinematic') play();
+  }
+  window.RitmoConclusion = Object.freeze({enterVisit,play,replay:play,skip:complete,getState:()=>state,setNavigation(handler){if(handler!==null && typeof handler!=='function')throw new TypeError('Expected a function or null');navigation=handler;}});
   reduced.addEventListener('change',() => {if(reduced.matches && state==='playing')complete();});
   window.addEventListener('pagehide',stop);
-  window.addEventListener('pageshow',event=>{if(event.persisted){state='idle';play();}});
+  window.addEventListener('pageshow',event=>{if(event.persisted && !embedded){state='idle';play();}});
   const audioReady = embedded ? Promise.resolve(true) : Promise.all(Object.values(audio).map(prepareAudio)).then(()=>true,()=>false);
   Promise.all([document.fonts.ready,...['assets/conclusion.png','assets/later-that-week.png'].map(src=>{const img=new Image();img.src=src;return img.decode();}),audioReady]).then(results=>{
     if(state !== 'loading') return;
+    assetsLoaded=true;
     state='idle';
+    if (embedded) {
+      // Wait for the verified host's visit mode before any visuals or audio begin.
+      const mode=window.RitmoConclusionNavigation.getPresentation();
+      if (mode) enterVisit(mode);
+      return;
+    }
     // Autoplay policy may silence audio, but never blocks the cinematic sequence.
     play();
   }).catch(()=>{complete();$('#status').textContent='Artwork could not load. Check the assets folder.';});

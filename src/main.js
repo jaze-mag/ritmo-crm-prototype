@@ -23,8 +23,23 @@ try {
 function saveOnboarding() {
   try { sessionStorage.setItem(onboardingKey, JSON.stringify({overviewCompleted, returningFromConclusion})); } catch {}
 }
-// Explicit return navigation restores access, never scenario completion or brief reviews.
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+let revealingDashboard = false;
+async function revealDashboard() {
+  const cover = byId('customer-return');
+  if (!cover || revealingDashboard || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  revealingDashboard = true;
+  cover.hidden = false;
+  const ready = Promise.all([byId('workstation').decode().catch(() => {}), document.fonts.ready]);
+  await Promise.race([ready, wait(1200)]);
+  const fade = cover.animate([{opacity:1},{opacity:0}], {duration:450,easing:'ease-in-out',fill:'forwards'});
+  await fade.finished;
+  cover.hidden = true;
+  fade.cancel();
+  revealingDashboard = false;
+}
 function restoreCustomerAccess() {
+  revealDashboard();
   overviewCompleted = true;
   returningFromConclusion = true;
   byId('notification').hidden = true;
@@ -77,7 +92,6 @@ function completeOverview() {
 }
 
 let trustedParentOrigin = null;
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const embedded = window.parent !== window;
 const handshakeNonce = Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16).padStart(8, '0')).join('');
 let pendingCompletion = null;

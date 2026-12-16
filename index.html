@@ -9,6 +9,22 @@
   <link rel="stylesheet" href="./src/styles.css?v=toolkit-1">
 </head>
 <body>
+  <div id="customer-return" class="simulation-exit" hidden aria-hidden="true"></div>
+  <script>
+    // Cover the first paint, even while the workstation and CRM scripts load.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const cover = document.getElementById('customer-return');
+      if (window.parent === window) {
+        cover.hidden = new URLSearchParams(location.search).get('ritmoReturn') !== 'customers';
+      } else {
+        try {
+          cover.hidden = Number(sessionStorage.getItem('ritmo.customerFadeUntil')) <= Date.now();
+          sessionStorage.removeItem('ritmo.customerFadeUntil');
+        } catch {}
+      }
+      if (!cover.hidden) setTimeout(() => { cover.hidden = true; }, 4000);
+    }
+  </script>
   <main class="viewport" aria-label="Ritmo sales training prototype">
     <div class="stage" id="stage">
       <img class="workstation" draggable="false" id="workstation" src="./assets/ritmo-workstation.png" alt="" aria-hidden="true" width="1280" height="720">
@@ -110,6 +126,6 @@
   <!-- Classic scripts load in dependency order, including when opened via file://. -->
   <script src="./src/customers.js"></script>
   <script src="./src/session.js"></script>
-  <script src="./src/main.js?v=sales-toolkit-1"></script>
+  <script src="./src/main.js?v=customer-fade-1"></script>
 </body>
 </html>

@@ -35,10 +35,19 @@
   const status = text => { document.querySelector('#status').textContent = text; console.info('[Ritmo conclusion]',text); };
   function explain(text) { document.querySelector('#destination').textContent = text; document.querySelector('dialog').showModal(); }
   function controls(disabled) { document.querySelectorAll('[data-action]').forEach(b => b.disabled = disabled); }
+  let curtain;
+  function clearCurtain() {
+    curtain?.remove();
+    curtain = null;
+  }
   function cancelPending(reason) {
+    clearCurtain();
     if (pending && origin) window.parent.postMessage({type:'ritmo:cancelNavigation',nonce,visitId:pending.visitId,requestId:pending.requestId},origin);
     pending = null; dispatched = false; clearTimeout(deadline); controls(false);
-    if (reason) status(reason);
+    if (reason) {
+      try { sessionStorage.removeItem('ritmo.customerFadeUntil'); } catch {}
+      status(reason);
+    }
   }
   function reconnect() { navigationReady = false; start(); }
   function connect() { if (embedded) window.parent.postMessage({type:'ritmo:connect',nonce},'*'); }
@@ -79,6 +88,7 @@
     if (data.type === 'ritmo:conclusionNavigationReceived' && pending && data.requestId === pending.requestId && data.visitId === pending.visitId) {
       if (data.accepted === true && data.status === 'arrived') {
         pending = null; dispatched = false; clearTimeout(deadline); clearInterval(timer); controls(false);
+        clearCurtain();
         status('Destination slide confirmed.');
       } else if (data.accepted === true && data.status === 'dispatched') {
         dispatched = true; clearInterval(timer);
@@ -89,15 +99,28 @@
       }
     }
   });
-  window.RitmoConclusionNavigation = Object.freeze({getPresentation:()=>presentation,send(action) {
-    if (!['retry','customers','finish','coaching'].includes(action) || pending) return;
+  window.RitmoConclusionNavigation = Object.freeze({getPresentation:()=>presentation,async send(action) {
+    if (!['retry','customers','finish','coaching'].includes(action) || pending || curtain) return;
+    if (action === 'customers' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      controls(true);
+      const cover = curtain = document.createElement('div');
+      cover.style.cssText = 'position:fixed;inset:0;background:#000;z-index:9999';
+      document.body.append(cover);
+      await cover.animate([{opacity:0},{opacity:1}], {duration:350,easing:'ease-in-out'}).finished;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (curtain !== cover) return; // Left the slide during the fade.
+      if (embedded && origin && navigationReady && visitId) {
+        // Paint hint only. Access still requires the verified resume message.
+        try { sessionStorage.setItem('ritmo.customerFadeUntil', String(Date.now()+15000)); } catch {}
+      }
+    }
     if (!embedded) {
-      if (action === 'customers') { location.assign(new URL('../index.html?ritmoReturn=customers&v=sales-toolkit-1',location.href)); return; }
+      if (action === 'customers') { location.assign(new URL('../index.html?ritmoReturn=customers&v=customer-fade-1',location.href)); return; }
       explain(action === 'coaching' ? 'Get Coaching from Alex opens Slide 1.8 — Alex Debrief in the published Storyline project.' : action === 'retry' ? 'Maya retry requires the published Storyline project. A fresh Devlin session reset has not yet been configured.' : 'Finish Experience requires Storyline to open the Ritmo Experience Complete slide.');
       return;
     }
     if (!navigationReady || !visitId || !origin) {
-      reconnect();
+      cancelPending(); reconnect();
       explain('Storyline navigation is not ready. Check the updated receiver, slide-entry trigger and RitmoNavigationRequest variable, then try again.');
       return;
     }

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#315c59">
   <title>Ritmo — Account Executive Dashboard</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./src/styles.css?v=cream-button-hover-2">
+  <link rel="stylesheet" href="./src/styles.css?v=toolkit-1">
 </head>
 <body>
   <main class="viewport" aria-label="Ritmo sales training prototype">
@@ -30,41 +30,49 @@
             </section>
             <section class="pipeline" aria-label="Pipeline status">
               <div class="pipeline-copy"><h2>PIPELINE STATUS</h2><p>3 qualified leads <span aria-hidden="true">•</span> <span id="pipeline-status">Next step not scheduled</span></p></div>
-              <div class="overview-entry"><button id="open-overview" class="action overview-required" aria-controls="role-overview" aria-describedby="overview-instruction">Your Role &amp; Ritmo Overview</button><p id="overview-instruction">Review the Ritmo overview to unlock your calls.</p></div>
+              <div class="overview-entry"><button id="open-overview" class="action overview-required" aria-controls="role-overview" aria-describedby="overview-instruction">Your Ritmo Sales Toolkit</button><p id="overview-instruction">Review the toolkit to unlock your calls.</p></div>
             </section>
           </div>
-          <section id="role-overview" class="role-overview" aria-label="Your Role &amp; Ritmo Overview" hidden>
-            <div class="overview-tabs" role="tablist" aria-label="Overview sections">
-              <button id="overview-tab-role" role="tab" aria-controls="overview-panel-role" aria-selected="true" tabindex="0" data-overview-tab="role">Your Role<span class="tab-reviewed" aria-hidden="true">✓</span></button>
-              <button id="overview-tab-benefits" role="tab" aria-controls="overview-panel-benefits" aria-selected="false" tabindex="-1" data-overview-tab="benefits">Ritmo Benefits<span class="tab-reviewed" aria-hidden="true">✓</span></button>
-              <button id="overview-tab-goal" role="tab" aria-controls="overview-panel-goal" aria-selected="false" tabindex="-1" data-overview-tab="goal">Call Goal<span class="tab-reviewed" aria-hidden="true">✓</span></button>
+          <section id="role-overview" class="role-overview" aria-labelledby="overview-title" hidden>
+            <div class="overview-panel" id="overview-scroll">
+              <header class="toolkit-header">
+                <span class="brand" aria-hidden="true">ritmo</span>
+                <div>
+                  <h2 id="overview-title" tabindex="-1">Your Ritmo Sales Toolkit</h2>
+                  <p>Quick product facts to reference during customer conversations.</p>
+                </div>
+              </header>
+              <section class="toolkit-intro">
+                <h3>What is Ritmo?</h3>
+                <p>A work-management platform that helps teams organize work, track responsibilities, and coordinate projects in one place.</p>
+              </section>
+              <section class="toolkit-benefits">
+                <h3>3 ways Ritmo helps customers</h3>
+                <div class="benefits-grid">
+                  <article class="capability">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="10" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/><rect x="3" y="17" width="7" height="4" rx="1.5"/><rect x="14" y="13" width="7" height="8" rx="1.5"/></svg>
+                    <h4><span>Benefit 1:</span> See everything in one place</h4>
+                    <p>Projects, updates, deadlines, and owners in one workspace.</p>
+                  </article>
+                  <article class="capability">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2.5 6.5 2.5 2.6 4.3-5M13 7h8M2.5 16.5 5 19l4.3-5M13 17h8"/></svg>
+                    <h4><span>Benefit 2:</span> Keep projects moving</h4>
+                    <p>Clear workflows and ownership to prevent missed handoffs.</p>
+                  </article>
+                  <article class="capability">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25"/><path d="M12 6.5V12l4 2.5"/></svg>
+                    <h4><span>Benefit 3:</span> Spend less time chasing updates</h4>
+                    <p>Check progress in one place instead of emails and spreadsheets.</p>
+                  </article>
+                </div>
+              </section>
+              <section class="overview-reminder">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 11a9 9 0 1 1-8-8M17 12a5 5 0 1 1-5-5M12 12l6-6m-1 1V4l4-3v3h2l-3 3z"/></svg>
+                <h3>Remember your goal</h3>
+                <p>Connect a relevant Ritmo benefit to the customer's concern, then propose a tailored demo.</p>
+              </section>
             </div>
-            <section id="overview-panel-role" class="overview-panel" role="tabpanel" aria-labelledby="overview-tab-role" tabindex="0">
-              <h2>Your Role &amp; What Ritmo Does</h2>
-              <div class="role-columns">
-                <section><h3>Your Role</h3><p>You're an account executive at Ritmo. You'll meet with qualified prospective customers to explore their needs, address concerns, and determine whether a follow-up demonstration is worth scheduling.</p></section>
-                <section><h3>What Is Ritmo?</h3><p>Ritmo is a B2B workflow-management software platform designed to help growing teams organize, coordinate, and track their work in one place.</p></section>
-              </div>
-              <section class="ritmo-example"><h3>Ritmo in 30 Seconds</h3><blockquote>“Ritmo helps growing teams organize their work in one place. Instead of juggling spreadsheets, emails, and manual follow-ups, teams can track progress, coordinate responsibilities, and keep projects moving with clearer workflows.”</blockquote><p class="example-caption">An example explanation — not a script to memorize.</p></section>
-            </section>
-            <section id="overview-panel-benefits" class="overview-panel" role="tabpanel" aria-labelledby="overview-tab-benefits" tabindex="0" hidden>
-              <h2>What Ritmo Offers</h2>
-              <div class="benefits-grid">
-                <article class="capability"><h3>Centralized Work Management</h3><p>Keep tasks, deadlines, project updates, and responsibilities organized in one shared workspace.</p><p class="why-it-matters"><strong>Why it matters:</strong> Teams spend less time searching through emails and spreadsheets to figure out what's happening.</p></article>
-                <article class="capability"><h3>Standardized Workflows</h3><p>Create consistent processes so everyone knows which steps to follow and what happens next.</p><p class="why-it-matters"><strong>Why it matters:</strong> Teams can reduce confusion, missed steps, and inconsistent ways of working.</p></article>
-                <article class="capability"><h3>Automated Task Assignments</h3><p>Assign responsibilities as work progresses, helping teams coordinate handoffs without constantly following up manually.</p><p class="why-it-matters"><strong>Why it matters:</strong> Work is less likely to get stuck because someone doesn't know they're responsible for the next step.</p></article>
-              </div>
-            </section>
-            <section id="overview-panel-goal" class="overview-panel" role="tabpanel" aria-labelledby="overview-tab-goal" tabindex="0" hidden>
-              <h2>Your Discovery Call Goal</h2>
-              <ol class="call-goals">
-                <li><h3>Explore the customer's needs</h3><p>Ask questions to understand the customer's current situation, challenges, and priorities.</p></li>
-                <li><h3>Address concerns with relevant benefits</h3><p>Acknowledge and clarify the customer's concern before connecting a Ritmo capability to their needs.</p></li>
-                <li><h3>Confirm a specific next step</h3><p>Propose and confirm a follow-up meeting with a clear purpose.</p></li>
-              </ol>
-              <p class="overview-reminder"><strong>Remember:</strong> You're not expected to close the sale during this call. Your goal is to determine whether a tailored Ritmo workflow demonstration is worth scheduling.</p>
-            </section>
-            <div class="overview-footer"><p id="overview-progress" role="status">Review all three tabs to return to the dashboard.</p><button class="action" id="complete-overview" disabled aria-describedby="overview-progress">Return to Dashboard</button></div>
+            <div class="overview-footer"><button class="action" id="complete-overview">Return to Dashboard</button></div>
           </section>
           <section class="handoff" id="handoff" aria-labelledby="handoff-title" hidden>
             <span class="eyebrow">DISCOVERY CALL</span>
@@ -87,9 +95,8 @@
             <div class="brief-artwork">
               <img id="brief-image" alt="" draggable="false" width="1280" height="720">
               <button class="brief-hotspot back-hotspot" id="back-customers" aria-label="Back to Customers"></button>
-              <button class="brief-hotspot call-hotspot" id="call-prospect" aria-label="Call This Prospect" aria-disabled="true" aria-describedby="brief-review-status"></button>
+              <button class="brief-hotspot call-hotspot" id="call-prospect" aria-label="Call This Prospect"></button>
             </div>
-            <p id="brief-review-status" class="brief-review-status" role="status"></p>
           </section>
         </section>
         <div class="hinge" aria-hidden="true"></div>
@@ -103,6 +110,6 @@
   <!-- Classic scripts load in dependency order, including when opened via file://. -->
   <script src="./src/customers.js"></script>
   <script src="./src/session.js"></script>
-  <script src="./src/main.js?v=conclusion-return-2"></script>
+  <script src="./src/main.js?v=sales-toolkit-1"></script>
 </body>
 </html>

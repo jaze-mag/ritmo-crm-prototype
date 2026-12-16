@@ -15,34 +15,19 @@ let keyboardNavigation = false;
 const onboardingKey = 'ritmo.onboarding.v1';
 let overviewCompleted = false;
 let returningFromConclusion = false;
-const reviewedBriefs = new Set();
-const overviewTabIds = ['role', 'benefits', 'goal'];
-const reviewedOverviewTabs = new Set();
-let activeOverviewTab = 'role';
-// Cached pre-tab HTML can temporarily load the latest script during a Pages rollout.
-const hasOverviewTabs = overviewTabIds.every(id => byId(`overview-tab-${id}`) && byId(`overview-panel-${id}`));
 try {
   const saved = JSON.parse(sessionStorage.getItem(onboardingKey) || 'null');
   overviewCompleted = saved?.overviewCompleted === true;
   returningFromConclusion = overviewCompleted && saved?.returningFromConclusion === true;
-  // Existing completed attempts stay completed when migrating to the tabbed overview.
-  if (overviewCompleted) overviewTabIds.forEach(id => reviewedOverviewTabs.add(id));
-  else if (Array.isArray(saved?.reviewedOverviewTabs)) {
-    saved.reviewedOverviewTabs.forEach(id => { if (overviewTabIds.includes(id)) reviewedOverviewTabs.add(id); });
-  }
-  if (overviewCompleted && Array.isArray(saved?.reviewedBriefs)) {
-    saved.reviewedBriefs.forEach(id => { if (customers.some(customer => customer.id === id)) reviewedBriefs.add(id); });
-  }
 } catch {}
 function saveOnboarding() {
-  try { sessionStorage.setItem(onboardingKey, JSON.stringify({overviewCompleted, returningFromConclusion, reviewedBriefs:[...reviewedBriefs], reviewedOverviewTabs:[...reviewedOverviewTabs]})); } catch {}
+  try { sessionStorage.setItem(onboardingKey, JSON.stringify({overviewCompleted, returningFromConclusion})); } catch {}
 }
 // Explicit return navigation restores access, never scenario completion or brief reviews.
 function restoreCustomerAccess() {
   overviewCompleted = true;
   returningFromConclusion = true;
   byId('notification').hidden = true;
-  overviewTabIds.forEach(id => reviewedOverviewTabs.add(id));
   saveOnboarding();
 }
 if (new URLSearchParams(location.search).get('ritmoReturn') === 'customers' && window.parent === window) {
@@ -50,7 +35,6 @@ if (new URLSearchParams(location.search).get('ritmoReturn') === 'customers' && w
   const url = new URL(location.href); url.searchParams.delete('ritmoReturn');
   try { history.replaceState(null,'',url); } catch {}
 }
-function canStartCall() { return overviewCompleted && (returningFromConclusion || customers.every(customer => reviewedBriefs.has(customer.id))); }
 function updateOnboarding() {
   document.querySelectorAll('.customer').forEach(card => {
     card.disabled = !overviewCompleted;
@@ -60,12 +44,6 @@ function updateOnboarding() {
   byId('overview-instruction').hidden = overviewCompleted;
   byId('open-overview').toggleAttribute('aria-describedby', !overviewCompleted);
   if (!overviewCompleted) byId('open-overview').setAttribute('aria-describedby','overview-instruction');
-  byId('call-prospect').setAttribute('aria-disabled', String(!canStartCall()));
-  byId('brief-review-status').textContent = returningFromConclusion
-    ? 'Choose any prospect to call.'
-    : canStartCall()
-    ? 'All 3 pre-call briefs reviewed · Choose a prospect to call.'
-    : `Review all 3 pre-call briefs before calling · ${reviewedBriefs.size} of 3 reviewed.`;
 }
 function scheduleManagerMessage() {
   clearTimeout(managerTimer);
@@ -73,68 +51,28 @@ function scheduleManagerMessage() {
   managerTimer = setTimeout(() => {
     if (overviewCompleted && !managerDismissed && !returningFromConclusion && session.getState().screen === 'crm' && !joining && byId('role-overview').hidden) {
       byId('notification').hidden = false;
-      byId('announcement').textContent = 'Message from your manager: Three qualified prospects are ready to talk. Choose one and find out what their team needs.';
+      byId('announcement').textContent = byId('notification').textContent;
     }
   }, 900);
 }
-function allOverviewTabsReviewed() { return !hasOverviewTabs || overviewCompleted || overviewTabIds.every(id => reviewedOverviewTabs.has(id)); }
-function showOverviewTab(id, moveFocus = false) {
-  if (!overviewTabIds.includes(id) || byId('role-overview').hidden) return;
-  activeOverviewTab = id;
-  reviewedOverviewTabs.add(id);
-  saveOnboarding();
-  overviewTabIds.forEach(tabId => {
-    const tab = byId(`overview-tab-${tabId}`);
-    const selected = tabId === id;
-    tab.setAttribute('aria-selected', String(selected));
-    tab.tabIndex = selected ? 0 : -1;
-    tab.dataset.reviewed = String(reviewedOverviewTabs.has(tabId));
-    tab.setAttribute('aria-description', reviewedOverviewTabs.has(tabId) ? 'Reviewed' : 'Not yet reviewed');
-    byId(`overview-panel-${tabId}`).hidden = !selected;
-  });
-  byId('complete-overview').disabled = !allOverviewTabsReviewed();
-  byId('overview-progress').textContent = allOverviewTabsReviewed()
-    ? 'All 3 sections reviewed. You can return to the dashboard.'
-    : `${reviewedOverviewTabs.size} of 3 sections reviewed. Visit each tab to continue.`;
-  if (moveFocus) byId(`overview-tab-${id}`).focus({preventScroll:true});
-}
-overviewTabIds.forEach((id,index) => {
-  const tab = byId(`overview-tab-${id}`);
-  if (!hasOverviewTabs) return;
-  tab.addEventListener('click', () => showOverviewTab(id));
-  tab.addEventListener('keydown', event => {
-    let next;
-    if (event.key === 'ArrowRight') next = (index + 1) % overviewTabIds.length;
-    else if (event.key === 'ArrowLeft') next = (index + overviewTabIds.length - 1) % overviewTabIds.length;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = overviewTabIds.length - 1;
-    else return;
-    event.preventDefault();
-    showOverviewTab(overviewTabIds[next], true);
-  });
-});
 function openOverview() {
   if (joining || briefPending || session.getState().screen !== 'crm') return;
   clearTimeout(managerTimer);
   byId('notification').hidden = true;
   byId('dashboard').hidden = true;
   byId('role-overview').hidden = false;
-  if (hasOverviewTabs) showOverviewTab(activeOverviewTab, true);
-  else {
-    const scroll = byId('overview-scroll');
-    if (scroll) scroll.scrollTop = 0;
-    byId('overview-title')?.focus({preventScroll:true});
-  }
+  byId('overview-scroll').scrollTop = 0;
+  byId('overview-title').focus({preventScroll:true});
 }
 function completeOverview() {
-  if (joining || byId('role-overview').hidden || !allOverviewTabsReviewed()) return;
+  if (joining || byId('role-overview').hidden) return;
   overviewCompleted = true;
   saveOnboarding();
   byId('role-overview').hidden = true;
   byId('dashboard').hidden = false;
   updateOnboarding();
   byId('open-overview').focus({preventScroll:true});
-  byId('announcement').textContent = 'Overview complete. Discovery calls unlocked. Review all three pre-call briefs before choosing a prospect to call.';
+  byId('announcement').textContent = 'Overview complete. All customer briefs are available.';
   scheduleManagerMessage();
 }
 
@@ -339,9 +277,6 @@ async function openBrief(customer, button) {
   ].join(' ');
   byId('brief-image').replaceWith(artwork);
   showBrief(true);
-  reviewedBriefs.add(customer.id);
-  saveOnboarding();
-  updateOnboarding();
   byId('brief-title').focus();
 }
 function showBrief(visible) {
@@ -368,10 +303,6 @@ function renderHandoff(customer) {
 }
 async function startCall() {
   if (joining || briefPending || brief.hidden || session.getState().screen !== 'brief') return;
-  if (!canStartCall()) {
-    byId('announcement').textContent = byId('brief-review-status').textContent;
-    return;
-  }
   joining = true;
   const customer = customers.find(item => item.id === session.getState().customerId);
   showBrief(false);

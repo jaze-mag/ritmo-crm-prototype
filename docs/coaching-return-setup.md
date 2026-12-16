@@ -47,7 +47,7 @@ On **Slide 1.4's normal positive/negative outcome-routing triggers**, add **Ritm
 
 `enter()` checks the one-shot flag and matching CoachingReturnOutcome, consumes the flag immediately, and stores the mode on the new visit token. A matching coaching return gets `presentation: 'completed'`; other visits get `'cinematic'`. Repeated handshakes for the same visit keep the mode even after the flag has been consumed.
 
-The existing verified ready message now carries `presentation`. After artwork readiness, the embedded Web Object waits for a valid host visit before starting anything. A new or reused document receiving completed mode cancels timers/animations and queued audio, resets the manager prompt, and calls the existing completed-screen function without notification sound. The full conclusion and pulsing, clickable manager envelope are visible; navigation remains enabled. The envelope's message is revealed on click. No four cinematic cues are emitted on this return.
+The existing verified ready message now carries `presentation`. After artwork readiness, the embedded Web Object waits for a valid host visit before starting anything. A new or reused document receiving completed mode cancels timers/animations and queued audio, and calls the existing completed-screen function without notification sound. The full manager message and navigation appear immediately. No cinematic cues are emitted on this return.
 
 A later normal visit gets a new token and cinematic mode, replaying the original sequence and cue timing. No persistent URL, localStorage, or last-navigation-action inference is used. A reused Web Object does not restart merely because its page is restored from browser cache; the host's new entry token controls embedded presentation. Standalone behavior is retained.
 
@@ -55,9 +55,9 @@ A later normal visit gets a new token and cinematic mode, replaying the original
 
 For each outcome:
 
-1. Complete Maya normally → conclusion: full Later that week sequence, all four sounds once, manager envelope.
+1. Complete Maya normally → conclusion: full Later that week sequence, all four sounds once, automatic manager message.
 2. Coaching → 1.8 → Back to Outcome: immediate completed conclusion, correct outcome, no intro and no cinematic sounds; flag is False and RitmoAudioActive is False after entry.
-3. Open the manager email; exercise all four navigation actions on repeated returns. Confirm destination acknowledgments and no stale requests.
+3. Verify the full manager message is visible; exercise all four navigation actions on repeated returns. Confirm destination acknowledgments and no stale requests.
 4. Repeat coaching/back twice without refreshing, including slow Web Object loading and the course's actual reused/recreated iframe behavior.
 5. Complete another Maya simulation: confirm full cinematic and four sounds again. Devlin fresh-session reset is outside this change.
 6. Check 1280 × 720: Try Maya Again, Get Coaching from Alex, Choose Another Customer, Finish Experience, all one line; footer and manager area unobstructed.

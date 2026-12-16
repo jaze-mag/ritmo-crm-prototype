@@ -87,7 +87,7 @@ Make sure the conclusion remains active and its trigger logic available for at l
 - whoosh: 0ms, intro begins.
 - confirmation: 3600ms, status banner begins appearing; symbol follows at 3800ms.
 - stage: 4900ms, stage pill outline pulse begins.
-- manager: 6600ms, manager envelope/navigation reveal begins. Opening the message does not emit another cue; repeated envelope pulses do not emit cues.
+- manager: 6600ms, the full manager message slides in as navigation appears. The same callback sends the existing manager cue. No new trigger is needed. Completed coaching returns show the message immediately and silently. Verify audible alignment in Review 360 because the Web Object cannot observe native WAV playback.
 
 These offsets are informational only. **Do not add Storyline slide-time triggers at these offsets.** Variable changes are driven by the Web Object callbacks. Actual playback latency includes postMessage delivery and Storyline layer/audio startup; sample-accurate audio/video synchronization is not guaranteed.
 

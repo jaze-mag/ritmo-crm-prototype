@@ -41,47 +41,31 @@
     animations.push(animation);
     return animation;
   }
-  function reveal(element, delay, duration = 500) {
-    const animation = animate(element, [{opacity:0},{opacity:1}], delay, duration);
+  function reveal(element, delay, duration = 500, from = {opacity:0}) {
+    const animation = animate(element, [from,{opacity:1}], delay, duration);
     if (state === 'complete') animation.onfinish = () => {
       animation.cancel();
       animations = animations.filter(item => item !== animation);
     };
   }
-  function resetManager() {
-    $('.manager').classList.remove('manager-ready');
-    $('.manager-prompt').hidden = false;
-    $('#manager-message').hidden = true;
-    $('#open-manager').setAttribute('aria-expanded','false');
-  }
-  $('#open-manager').onclick = () => {
-    if (state !== 'complete' || !$('#manager-message').hidden) return;
-    $('.manager').classList.remove('manager-ready');
-    $('#open-manager').setAttribute('aria-expanded','true');
-    $('.manager-prompt').hidden = true;
-    $('#manager-message').hidden = false;
-    $('#manager-message').focus({preventScroll:true});
-    if (!reduced.matches) reveal($('#manager-message'),0,300);
-  };
   function complete({notify = false} = {}) {
     if (!notify) window.RitmoConclusionAudio.endRun();
     stop(); state = 'complete'; intro.hidden = true; conclusion.style.opacity = 1; conclusion.inert = false;
     document.querySelectorAll('[data-reveal]').forEach(e => { e.style.opacity = 1; });
-    if ($('#manager-message').hidden) {
-      $('.manager').classList.add('manager-ready');
-      if (notify) {
-        if (!reduced.matches) {
-          reveal($('.manager'),0,350);
-          reveal($('[data-reveal="navigation"]'),0,350);
-        }
-        cue('manager');
+    $('#manager-message').hidden = false;
+    if (notify) {
+      // One notification moment for the visual and Storyline's existing audio cue.
+      if (!reduced.matches) {
+        reveal($('.manager'),0,350,{opacity:0,transform:'translateY(0.8cqw)'});
+        reveal($('[data-reveal="navigation"]'),0,350);
       }
+      cue('manager');
     }
     $('#status').textContent = 'Conclusion complete. A sales manager update and next-step actions are available.';
   }
   function play(whooshStarted = false) {
     if (state === 'playing' || state === 'loading') return false;
-    stop(whooshStarted); window.RitmoConclusionAudio.beginRun(); resetManager(); state = 'playing'; $('dialog').close(); intro.hidden = false; conclusion.inert = true;
+    stop(whooshStarted); window.RitmoConclusionAudio.beginRun(); $('#manager-message').hidden = true; state = 'playing'; $('dialog').close(); intro.hidden = false; conclusion.inert = true;
     conclusion.style.opacity = 0;
     document.querySelectorAll('[data-reveal]').forEach(e => { e.style.opacity = 0; });
     if (reduced.matches) { complete(); return true; }
@@ -107,7 +91,7 @@
   $('#dismiss').onclick = () => $('dialog').close();
   function enterVisit(mode) {
     if (!assetsLoaded) return;
-    stop(); resetManager(); state='idle';
+    stop(); state='idle';
     if (mode === 'completed') complete();
     else if (mode === 'cinematic') play();
   }

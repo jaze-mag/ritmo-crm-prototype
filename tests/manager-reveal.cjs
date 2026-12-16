@@ -1,17 +1,49 @@
-const {chromium}=require('playwright');const assert=require('node:assert/strict');
-(async()=>{const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--autoplay-policy=no-user-gesture-required','--no-sandbox','--no-proxy-server'],env:{...process.env,XDG_CACHE_HOME:'/tmp/ritmo-cache',XDG_CONFIG_HOME:'/tmp/ritmo-config'}});try{await Promise.all(['positive','negative'].map(async kind=>{
- const p=await browser.newPage({viewport:{width:1280,height:720},hasTouch:true});const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
- await p.addInitScript(()=>{window.calls=[];const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){calls.push({src:this.src,t:performance.now()});return play.call(this);};});
- const url=(process.env.RITMO_TEST_BASE||'http://127.0.0.1:8013/')+kind+'-conclusion/';await p.goto(url);await p.waitForFunction(()=>window.RitmoConclusion?.getState()==='playing');
- await p.waitForTimeout(5500);assert.equal(await p.locator('#manager-message').isVisible(),false);assert.equal(await p.locator('.manager').evaluate(e=>getComputedStyle(e).opacity),'0');
- assert.equal(await p.locator('[data-reveal=navigation]').evaluate(e=>getComputedStyle(e).opacity),'0');
- await p.waitForFunction(()=>RitmoConclusion.getState()==='complete');await p.waitForTimeout(400);assert.equal(await p.locator('.manager-prompt > span').count(),0);assert.equal(await p.locator('#open-manager').getAttribute('aria-label'),'Open sales manager update');assert.equal(await p.locator('#open-manager').evaluate(e=>getComputedStyle(e).animationIterationCount),'infinite');assert.equal(await p.locator('#open-manager').isVisible(),true);assert.equal(await p.evaluate(()=>calls.filter(a=>a.src.endsWith('/manager.wav')).length),1);
- assert.equal(await p.locator('[data-reveal=navigation]').evaluate(e=>getComputedStyle(e).opacity),'1');
- const original=await p.locator('#manager-message').textContent();await p.screenshot({path:'/tmp/'+kind+'-envelope.png'});await p.locator('#open-manager').click();await p.waitForTimeout(350);assert.equal(await p.locator('#manager-message').isVisible(),true);assert.equal(await p.locator('#manager-message').textContent(),original);assert.equal(await p.locator('.manager').evaluate(e=>e.classList.contains('manager-ready')),false);assert.equal(await p.locator('#manager-message').evaluate(e=>e===document.activeElement),true);
- await p.evaluate(async()=>{await RitmoConclusion.replay();RitmoConclusion.skip()});assert.equal(await p.locator('#manager-message').isVisible(),false);await p.locator('#open-manager').focus();await p.keyboard.press('Enter');assert.equal(await p.locator('#manager-message').isVisible(),true);
- await p.evaluate(async()=>{await RitmoConclusion.replay();RitmoConclusion.skip()});await p.locator('#open-manager').focus();await p.keyboard.press('Space');assert.equal(await p.locator('#manager-message').isVisible(),true);
- assert.equal(await p.locator('#sound,#skip,#replay').count(),0);
- await p.emulateMedia({reducedMotion:'reduce'});await p.evaluate(()=>RitmoConclusion.replay());assert.equal(await p.locator('#open-manager').evaluate(e=>getComputedStyle(e).animationName),'none');
- await p.setViewportSize({width:390,height:844});let bounds=await p.locator('#open-manager').boundingBox();assert.ok(bounds.width>=44&&bounds.height>=44);await p.screenshot({path:'/tmp/'+kind+'-envelope-mobile.png'});await p.locator('#open-manager').tap();assert.equal(await p.locator('#manager-message').isVisible(),true);
- await p.route('**/iframe-host.html',r=>r.fulfill({contentType:'text/html',body:`<iframe title="Web Object" src="${url}" width="960" height="540"></iframe>`}));await p.goto(new URL('/iframe-host.html',url).href);const frame=p.frameLocator('iframe');await frame.locator('#open-manager').click();assert.equal(await frame.locator('#manager-message').isVisible(),true);assert.deepEqual(errors,[]);console.log(kind+': late envelope, ding, mouse, Enter/Space, host replay/skip, reduced motion, mobile target and iframe passed');await p.close();
- }));}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const base=process.env.RITMO_TEST_BASE || 'http://127.0.0.1:8042/';
+const messages={
+  positive:'“Nice work. You uncovered the customer’s needs, responded to the concern, and secured a clear next step. I’m highlighting this call as a strong example for the team.”',
+  negative:'“Maya hasn’t committed to a next step. Let’s review what concerns were left unresolved and plan a stronger follow-up.”'
+};
+(async()=>{
+  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+  try {
+    for(const [kind,copy] of Object.entries(messages)){
+      const p=await browser.newPage({viewport:{width:1280,height:720}});
+      await p.addInitScript(()=>{
+        window.entrances=[];
+        const animate=Element.prototype.animate;
+        Element.prototype.animate=function(...args){
+          if(this.matches('.manager')) entrances.push(performance.now());
+          return animate.apply(this,args);
+        };
+        // Reject playback to exercise the visual fallback without a working sound.
+        HTMLMediaElement.prototype.play=function(){
+          if(this.src.endsWith('/manager.wav'))window.ding=performance.now();
+          return Promise.reject(new Error('Muted test'));
+        };
+      });
+      await p.goto(base+kind+'-conclusion/');
+      const message=p.locator('#manager-message');
+      assert.equal(await p.locator('#open-manager,.manager-prompt').count(),0);
+      await p.waitForFunction(()=>RitmoConclusion.getState()==='playing');
+      await p.waitForTimeout(5100);
+      assert(await message.isHidden());
+      await p.waitForFunction(()=>RitmoConclusion.getState()==='complete');
+      await p.waitForTimeout(600);
+      assert(await message.isVisible());
+      assert.equal(await message.locator('p').textContent(),copy);
+      assert(await p.evaluate(()=>entrances.length===1 && Math.abs(ding-entrances[0])<50));
+      assert(await message.evaluate(e=>e.getBoundingClientRect().bottom<document.querySelector('footer').getBoundingClientRect().top));
+      assert.equal(await p.locator('nav button:enabled').count(),4);
+      await p.waitForTimeout(800);
+      assert(await message.isVisible());
+      await p.emulateMedia({reducedMotion:'reduce'});
+      await p.evaluate(()=>RitmoConclusion.replay());
+      assert(await message.isVisible());
+      assert.equal(await p.evaluate(()=>entrances.length),1);
+      await p.close();
+      console.log('PASS',kind,'automatic reveal, original copy, one entrance with cue, blocked audio, persistence, reduced motion');
+    }
+  } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1});

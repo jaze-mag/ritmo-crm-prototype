@@ -15,7 +15,7 @@ try{for(const kind of ['positive','negative']){
  await p.waitForTimeout(800);assert.equal(await cueCount(),4);assert.equal(await c.locator('.intro').isVisible(),false);
  const layout=await c.evaluate(()=>({order:[...document.querySelectorAll('nav button')].map(e=>e.dataset.action),fits:[...document.querySelectorAll('nav button')].every(e=>getComputedStyle(e).whiteSpace==='nowrap'&&e.scrollWidth<=e.clientWidth),gap:document.querySelector('nav').getBoundingClientRect().left-document.querySelector('footer>span').getBoundingClientRect().right}));assert.deepEqual(layout.order,['retry','coaching','customers','finish']);assert(layout.fits&&layout.gap>0);
  await c.locator('.scene').screenshot({path:'/tmp/'+kind+'-coaching-return.png'});
- await c.click('#open-manager');assert(await c.locator('#manager-message').isVisible());
+ assert.equal(await c.locator('.manager').evaluate(e=>e.getAnimations().length),0);assert(await c.locator('#manager-message').isVisible());
  // All actions work after a coaching return, with a fresh visit/request each time.
  for(const action of ['retry','coaching','customers','finish']){
   const old=await c.evaluate(()=>ready.visitId);await p.evaluate(kind=>{values.CoachingReturnOutcome=kind;values.RitmoReturningFromCoaching=true;RitmoConclusionHost.enter(kind)},kind);await c.waitForFunction(old=>ready.visitId!==old&&RitmoConclusion.getState()==='complete',old);

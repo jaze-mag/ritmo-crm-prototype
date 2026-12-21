@@ -21,3 +21,5 @@ nav button[data-action="retry"] { width:calc(160 * var(--u)); }
 nav button[data-action="coaching"] { width:calc(195 * var(--u)); }
 nav button[data-action="customers"] { width:calc(205 * var(--u)); }
 nav button[data-action="finish"] { width:calc(160 * var(--u)); }
+
+.outcome-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none}

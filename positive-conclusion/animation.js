@@ -11,7 +11,9 @@
   audio.stage.volume = .9;
   audio.manager.volume = .9;
   const embedded = window.parent !== window;
-  const stagePulseAt = 4900;
+  const video = $('.outcome-video');
+  const stagePulseAt = 2100; // All outcome offsets start at the crossfade.
+  let cancelClip;
   // Remove the retired prompt if an older HTML document is cached.
   $('#audio-start')?.remove();
   function prepareAudio(a) {
@@ -28,6 +30,9 @@
   }
   function stop(preserveWhoosh = false) {
     generation++;
+    cancelClip?.();
+    video.pause();
+    video.hidden = true;
     animations.forEach(a => a.cancel()); animations = [];
     timers.forEach(clearTimeout); timers = [];
     Object.entries(audio).forEach(([name,a]) => { if (preserveWhoosh === true && name === 'whoosh') return; a.pause(); a.currentTime = 0; });
@@ -50,7 +55,11 @@
   }
   function complete({notify = false} = {}) {
     if (!notify) window.RitmoConclusionAudio.endRun();
-    stop(); state = 'complete'; intro.hidden = true; conclusion.style.opacity = 1; conclusion.inert = false;
+    stop();
+    state = 'complete';
+    if (intro) intro.hidden = true;
+    conclusion.style.opacity = 1;
+    conclusion.inert = false;
     document.querySelectorAll('[data-reveal]').forEach(e => { e.style.opacity = 1; });
     $('#manager-message').hidden = false;
     if (notify) {
@@ -65,20 +74,71 @@
   }
   function play(whooshStarted = false) {
     if (state === 'playing' || state === 'loading') return false;
-    stop(whooshStarted); window.RitmoConclusionAudio.beginRun(); $('#manager-message').hidden = true; state = 'playing'; $('dialog').close(); intro.hidden = false; conclusion.inert = true;
+    stop(whooshStarted);
+    window.RitmoConclusionAudio.beginRun();
+    $('#manager-message').hidden = true;
+    state = 'playing';
+    $('dialog').close();
+    if (intro) intro.hidden = false;
+    conclusion.inert = true;
     conclusion.style.opacity = 0;
     document.querySelectorAll('[data-reveal]').forEach(e => { e.style.opacity = 0; });
     if (reduced.matches) { complete(); return true; }
-    reveal(intro,0,450); reveal($('.intro h1'),250,500); reveal($('.intro i'),500,400); reveal($('.intro p'),650,500);
-    if (!whooshStarted) cue('whoosh');
-    animate(intro,[{opacity:1},{opacity:0}],2800,500); reveal(conclusion,2800,500);
-    ['header','banner','customer','opportunity'].forEach((key,i) => reveal($(`[data-reveal="${key}"]`),3000+i*600));
-    reveal($('.symbol'),3800,450);
-    animate($('.symbol'),[{color:'#315c59'},{color:document.body.dataset.outcome==='positive'?'#fffdf6':'#b37b32'},{color:document.body.dataset.outcome==='positive'?'#153e3b':'#783727'}],3800,650);
+    if (intro) {
+      reveal(intro,0,450); reveal($('.intro h1'),250,500); reveal($('.intro i'),500,400); reveal($('.intro p'),650,500);
+      if (!whooshStarted) cue('whoosh');
+      later(playClip,2800);
+    } else playClip();
+    return true;
+  }
+  function playClip() {
+    // Each visit owns its listeners, including any pending play() rejection.
+    const events = new AbortController();
+    const options = {signal:events.signal};
+    let watchdog;
+    cancelClip = () => {
+      clearTimeout(watchdog);
+      events.abort();
+      cancelClip = null;
+    };
+    function finish() {
+      if (events.signal.aborted) return;
+      cancelClip();
+      video.pause();
+      revealOutcome();
+    }
+    // Only recover from missing playback progress. Duration never drives the cut.
+    function watchProgress() {
+      clearTimeout(watchdog);
+      watchdog = setTimeout(finish, 6000);
+    }
+    video.addEventListener('ended', finish, options);
+    video.addEventListener('error', finish, options);
+    video.addEventListener('timeupdate', watchProgress, options);
+    watchProgress();
+    video.muted = true;
+    if (video.error) video.load();
+    video.currentTime = 0;
+    video.hidden = false;
+    if (intro) {
+      video.style.opacity = 0;
+      video.addEventListener('playing', () => {
+        reveal(video,0,500);
+        animate(intro,[{opacity:1},{opacity:0}],0,500);
+      }, {once:true,signal:events.signal});
+    } else {
+      reveal(video,0,400,{opacity:0.35});
+    }
+    video.play().catch(finish);
+  }
+  function revealOutcome() {
+    reveal(conclusion,0,500);
+    ['header','banner','customer','opportunity'].forEach((key,i) => reveal($(`[data-reveal="${key}"]`),200+i*600));
+    reveal($('.symbol'),1000,450);
+    animate($('.symbol'),[{color:'#315c59'},{color:document.body.dataset.outcome==='positive'?'#fffdf6':'#b37b32'},{color:document.body.dataset.outcome==='positive'?'#153e3b':'#783727'}],1000,650);
     animate($('.pill'),[{boxShadow:'0 0 0 0 transparent'},{boxShadow:`0 0 0 3px ${document.body.dataset.outcome==='positive'?'#79aaa5':'#efae87'}`},{boxShadow:'0 0 0 0 transparent'}],stagePulseAt,650);
     later(() => cue('stage'),stagePulseAt);
-    later(() => cue('confirmation'),3600); later(() => complete({notify:true}),6600);
-    return true;
+    later(() => cue('confirmation'),800); later(() => complete({notify:true}),3800);
   }
   document.querySelectorAll('[data-action]').forEach(button => button.onclick = () => {
     if (state !== 'complete') return;
@@ -99,8 +159,9 @@
   reduced.addEventListener('change',() => {if(reduced.matches && state==='playing')complete();});
   window.addEventListener('pagehide',stop);
   window.addEventListener('pageshow',event=>{if(event.persisted && !embedded){state='idle';play();}});
-  const audioReady = embedded ? Promise.resolve(true) : Promise.all(Object.values(audio).map(prepareAudio)).then(()=>true,()=>false);
-  Promise.all([document.fonts.ready,...['assets/conclusion.png','assets/later-that-week.png'].map(src=>{const img=new Image();img.src=src;return img.decode();}),audioReady]).then(results=>{
+  const audioReady = embedded || !intro ? Promise.resolve(true) : Promise.all(Object.values(audio).map(prepareAudio)).then(()=>true,()=>false);
+  const artwork = intro ? ['assets/conclusion.png','assets/later-that-week.png'] : [];
+  Promise.all([intro && document.fonts.ready,...artwork.map(src=>{const img=new Image();img.src=src;return img.decode();}),audioReady]).then(results=>{
     if(state !== 'loading') return;
     assetsLoaded=true;
     state='idle';

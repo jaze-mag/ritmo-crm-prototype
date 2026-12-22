@@ -1,4 +1,4 @@
-/* REPLACE the prior combined conclusion receiver on CRM and both conclusion slides.
+/* REPLACE the prior combined conclusion receiver on all slides using it.
    Keep the independent CRM launchSimulation listener and Devlin bridge unchanged.
    See navigation-reliability.md for enter()/arrive() slide triggers. */
 (() => {
@@ -10,6 +10,8 @@
   const prototypeOrigin = 'https://jaze-mag.github.io';
   const connections = new WeakMap();
   let active = null, lastNavigation = null;
+  // RitmoReturnToCustomers persists. Only a CRM visit may resume a handoff.
+  let customersActive = false;
   const randomId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
   const getPlayer = () => typeof GetPlayer === 'function' ? GetPlayer() : null;
   const frameUrl = frame => { try { const u = new URL(frame.src,location.href); return u.origin === prototypeOrigin && u.pathname.startsWith('/ritmo-crm-prototype/') ? u : null; } catch { return null; } };
@@ -21,6 +23,7 @@
   function request(frame) { if (frameUrl(frame)) reply(frame.contentWindow,{type:'ritmo:requestHandshake'}); }
   function refresh() { document.querySelectorAll('iframe').forEach(request); }
   function leave() {
+    customersActive=false;
     if(active?.source) {
       const connection=connections.get(active.source);
       if(connection)reply(active.source,{type:'ritmo:conclusionLeave',nonce:connection.nonce,visitId:active.id});
@@ -48,7 +51,9 @@
         console.info('[Ritmo navigation] Destination confirmed',action,record.requestId);
       } else console.info('[Ritmo navigation] Destination entered without a matching pending conclusion request.',action);
       if(p && typeof p.GetVar('RitmoAudioActive')==='boolean')p.SetVar('RitmoAudioActive',false);
-      leave(); lastNavigation=null; refresh();
+      leave(); lastNavigation=null;
+      customersActive=action==='customers';
+      refresh();
     }
   });
   window.addEventListener('message', event => {
@@ -58,6 +63,7 @@
     const url = frameUrl(frame); if(!url) return;
     const data=event.data; if(!data || typeof data!=='object')return;
     const player=getPlayer();
+    const crm = /^\/ritmo-crm-prototype\/(index\.html)?$/.test(url.pathname);
     if(data.type==='ritmo:connect' && typeof data.nonce==='string' && /^[a-f0-9]{32}$/.test(data.nonce)) {
       let connection=connections.get(event.source);
       if(!connection || connection.nonce!==data.nonce){connection={nonce:data.nonce,requests:new Map(),audioSeen:new Set()};connections.set(event.source,connection);}
@@ -69,10 +75,15 @@
       const audioCues=!!player && player.GetVar('RitmoAudioActive')===true && ['Whoosh','Confirmation','Stage','Manager'].every(name=>typeof player.GetVar('RitmoAudio'+name)==='string');
       const navigationReady=!!selected && !!player && typeof player.GetVar('RitmoNavigationAction')==='string' && typeof player.GetVar('RitmoNavigationRequest')==='string';
       reply(event.source,{type:'ritmo:ready',nonce:data.nonce,audioCues,navigationVersion:2,presentation:selected?active.presentation:null,visitId:selected?active.id:null,navigationReady});
-      if(player?.GetVar('RitmoReturnToCustomers')===true)reply(event.source,{type:'ritmo:resumeCustomers',nonce:data.nonce});
+      if(customersActive && crm && player?.GetVar('RitmoReturnToCustomers')===true)reply(event.source,{type:'ritmo:resumeCustomers',nonce:data.nonce});
       return;
     }
     const connection=connections.get(event.source);
+    if(crm && connection && data.type==='ritmo:launchSimulation' && data.transitionComplete===true &&
+       ['maya','daniel','renee'].includes(data.customer)) {
+      customersActive=false;
+      return; // The independent launch listener still owns simulation routing.
+    }
     if (data.type === 'ritmo:audioCue') {
      const route = url.pathname.match(/\/(positive|negative)-conclusion\/(index.html)?$/);
      const variables = {whoosh:'RitmoAudioWhoosh',confirmation:'RitmoAudioConfirmation',stage:'RitmoAudioStage',manager:'RitmoAudioManager'};

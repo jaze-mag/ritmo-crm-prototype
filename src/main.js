@@ -93,7 +93,10 @@ function completeOverview() {
 
 let trustedParentOrigin = null;
 const embedded = window.parent !== window;
-const handshakeNonce = Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16).padStart(8, '0')).join('');
+const newHandshakeNonce = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16).padStart(8, '0')).join('');
+let handshakeNonce = newHandshakeNonce();
+let launchNonce = null;
+let resumed = false;
 let pendingCompletion = null;
 let completionSent = false;
 let receiptLogged = false;
@@ -111,6 +114,7 @@ function validOrigin(origin) {
 function sendPendingCompletion() {
   if (!embedded || !trustedParentOrigin || !pendingCompletion || completionSent) return;
   window.parent.postMessage(pendingCompletion, trustedParentOrigin);
+  launchNonce = handshakeNonce;
   completionSent = true;
   messagingLog(`Completion sent to immediate parent at ${trustedParentOrigin}.`);
 }
@@ -129,11 +133,34 @@ window.addEventListener('message', event => {
   if (!embedded || event.source !== window.parent) return;
   const data = event.data;
   if (!data || typeof data !== 'object') return;
-  if (data.type === 'ritmo:requestHandshake') { requestParentHandshake(); return; }
+  if (data.type === 'ritmo:requestHandshake') {
+    // The host refreshes on slide arrival, including when this iframe survives.
+    if (trustedParentOrigin && event.origin === trustedParentOrigin) {
+      // Retire the launch channel once, before accepting a return. A delayed
+      // resume sent during the call must never undo the completed handoff.
+      if (launchNonce === handshakeNonce) handshakeNonce = newHandshakeNonce();
+      window.parent.postMessage({ type: 'ritmo:connect', nonce: handshakeNonce }, trustedParentOrigin);
+    } else requestParentHandshake();
+    return;
+  }
   if (data.nonce !== handshakeNonce) return;
   if (data.type === 'ritmo:ready' && automaticMessaging && !trustedParentOrigin) {
     try { configureParent(validOrigin(event.origin)); } catch { messagingLog('Parent connection rejected: origin must be HTTP(S).'); }
   } else if (data.type === 'ritmo:resumeCustomers' && event.origin === trustedParentOrigin) {
+    // A refresh can repeat the unlock signal during a brief or active call.
+    if (joining && (!completionSent || handshakeNonce === launchNonce)) return;
+    resize();
+    if (completionSent) {
+      launchNonce = null;
+      pendingCompletion = null;
+      completionSent = false;
+      receiptLogged = false;
+      joining = false;
+      byId('simulation-exit').hidden = true;
+      document.querySelector('.viewport').inert = false;
+      returnToCustomers();
+    } else if (resumed || session.getState().screen !== 'crm') return;
+    resumed = true;
     restoreCustomerAccess();
     updateOnboarding();
     scheduleManagerMessage();
@@ -206,9 +233,17 @@ const session = createSession(state => {
 });
 
 function resize() {
-  stage.style.setProperty('--scale', Math.min(window.innerWidth / 1280, window.innerHeight / 720));
+  // Hidden Web Objects can temporarily report a zero-sized viewport.
+  const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+  if (Number.isFinite(scale) && scale > 0) stage.style.setProperty('--scale', scale);
 }
 window.addEventListener('resize', resize);
+window.addEventListener('pageshow', resize);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) resize(); });
+if (embedded && window.ResizeObserver) {
+  // Observe the unscaled wrapper, so scaling the stage cannot resize its target.
+  new ResizeObserver(resize).observe(document.querySelector('.viewport'));
+}
 resize();
 
 function updateClock() {
